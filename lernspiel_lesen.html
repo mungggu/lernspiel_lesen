@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lesespiel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            overflow-x: hidden;
+        }
+
+        .start-screen, .game-screen {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .start-screen {
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: clamp(24px, 5vw, 36px);
+        }
+
+        .timer-option {
+            margin: 20px 0;
+            font-size: 18px;
+        }
+
+        .timer-option input {
+            margin-right: 10px;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .level-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 400px;
+            margin: 30px auto;
+        }
+
+        button {
+            padding: 20px;
+            font-size: 20px;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .level-1 { background: #4CAF50; color: white; }
+        .level-2 { background: #FF9800; color: white; }
+        .level-3 { background: #F44336; color: white; }
+        .level-6 { background: #9C27B0; color: white; }
+
+        .highscore-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .highscore-box {
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 15px;
+            min-width: 250px;
+            max-width: 350px;
+        }
+
+        .highscore-box h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .highscore-list {
+            text-align: left;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        /* Game Screen */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .word-display {
+            font-size: clamp(28px, 6vw, 48px);
+            font-weight: bold;
+            color: #667eea;
+            text-align: center;
+            margin: 20px 0;
+            min-height: 60px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .timer {
+            color: #2196F3;
+        }
+
+        .timer.warning {
+            color: #F44336;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .stars {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .star {
+            width: 30px;
+            height: 30px;
+        }
+
+        .images-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            max-width: 600px;
+            margin: 30px auto;
+        }
+
+        .image-box {
+            cursor: pointer;
+            border: 3px solid transparent;
+            border-radius: 15px;
+            overflow: hidden;
+            transition: all 0.3s;
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f5f5f5;
+        }
+
+        .image-box:hover {
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+
+        .image-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .feedback {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 20px 0;
+            min-height: 40px;
+            transition: all 0.3s;
+        }
+
+        .feedback.correct {
+            color: #4CAF50;
+        }
+
+        .feedback.wrong {
+            color: #F44336;
+        }
+
+        .end-button {
+            background: #667eea;
+            color: white;
+            margin-top: 20px;
+            padding: 15px 30px;
+            font-size: 18px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Mobile Optimierungen */
+        @media (max-width: 768px) {
+            .highscore-container {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .game-header {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .stats {
+                justify-content: center;
+            }
+
+            .stars {
+                justify-content: center;
+            }
+
+            .images-grid {
+                gap: 15px;
+            }
+
+            button {
+                font-size: 18px;
+                padding: 15px;
+            }
+        }
+
+        /* Modal für Spielende */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .modal-content h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Start Screen -->
+    <div class="start-screen" id="startScreen">
+        <h1>🎮 Lesespiel</h1>
+        
+        <div class="timer-option">
+            <label>
+                <input type="checkbox" id="timerCheckbox">
+                Mit Zeitlimit (5 Minuten)
+            </label>
+        </div>
+
+        <div class="level-buttons">
+            <button class="level-1" id="btn-level1">Level 1 - Einfach</button>
+            <button class="level-2" id="btn-level2">Level 2 - Mittel</button>
+            <button class="level-3" id="btn-level3">Level 3 - Schwer</button>
+            <button class="level-6" id="btn-level6">Level 6 - Sätze</button>
+        </div>
+
+        <div class="highscore-container">
+            <div class="highscore-box">
+                <h3>🏆 BESTENLISTE (OHNE ZEITLIMIT)</h3>
+                <div class="highscore-list" id="highscoreNoTimer"></div>
+            </div>
+            <div class="highscore-box">
+                <h3>⏱️ BESTENLISTE (MIT ZEITLIMIT)</h3>
+                <div class="highscore-list" id="highscoreWithTimer"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div class="game-screen hidden" id="gameScreen">
+        <div class="game-header">
+            <div class="stats">
+                <div class="stat">Punkte: <span id="points">0</span></div>
+                <div class="stat timer" id="timer"></div>
+            </div>
+            <div class="stars" id="stars"></div>
+        </div>
+
+        <div class="word-display" id="wordDisplay"></div>
+
+        <div class="images-grid" id="imagesGrid"></div>
+
+        <div class="feedback" id="feedback"></div>
+
+        <button class="end-button" id="endButton">Spiel beenden</button>
+    </div>
+
+    <!-- Modal für Name eingeben -->
+    <div class="modal" id="nameModal">
+        <div class="modal-content">
+            <h2>🏆 Highscore!</h2>
+            <p>Du hast <strong><span id="finalScore"></span> Punkte</strong> erreicht!</p>
+            <input type="text" id="nameInput" placeholder="Dein Name" maxlength="20">
+            <div class="modal-buttons">
+                <button id="saveButton">Speichern</button>
+                <button id="skipButton">Überspringen</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Wortlisten
+        const LEVELS = {
+            1: [
+                { word: "Maus", image: "maus.jpg" },
+                { word: "Ball", image: "ball.jpg" },
+                { word: "Auto", image: "auto.jpg" },
+                { word: "Schiff", image: "schiff.jpg" },
+                { word: "Lampe", image: "lampe.jpg" },
+                { word: "Pudding", image: "pudding.jpg" },
+                { word: "Spatz", image: "spatz.jpg" },
+                { word: "Bär", image: "bar.jpg" },
+                { word: "Wolf", image: "wolf.jpg" },
+                { word: "Affe", image: "affe.jpg" },
+                { word: "Hund", image: "hund.jpg" },
+                { word: "Pferd", image: "pferd.jpg" },
+                { word: "Fisch", image: "fisch.jpg" },
+                { word: "Käfer", image: "kafer.jpg" },
+                { word: "Pilz", image: "pilz.jpg" },
+                { word: "Torte", image: "torte.jpg" },
+                { word: "Buch", image: "buch.jpg" },
+                { word: "Schirm", image: "schirm.jpg" },
+                { word: "Schild", image: "schild.jpg" },
+                { word: "Luchs", image: "luchs.jpg" },
+                { word: "Biene", image: "biene.jpg" },
+                { word: "Milan", image: "milan.jpg" },
+                { word: "Adler", image: "adler.jpg" },
+                { word: "Esel", image: "esel.jpg" }
+            ],
+            2: [
+                { word: "Flugzeug", image: "flugzeug.jpg" },
+                { word: "Pudding", image: "pudding.jpg" },
+                { word: "Blauwal", image: "blauwal.jpg" },
+                { word: "Pudel", image: "pudel.jpg" },
+                { word: "Elefant", image: "elefant.jpg" },
+                { word: "Hauskatze", image: "hauskatze.jpg" },
+                { word: "Haustür", image: "haustur.jpg" },
+                { word: "Schokolade", image: "schokolade.jpg" },
+                { word: "Libelle", image: "libelle.jpg" },
+                { word: "Regenwurm", image: "regenwurm.jpg" },
+                { word: "Schlange", image: "schlange.jpg" },
+                { word: "Schildkröte", image: "schildkröte.jpg" },
+                { word: "Tintenfisch", image: "tintenfisch.jpg" },
+                { word: "Chamäleon", image: "chamäleon.jpg" },
+                { word: "Wiedehopf", image: "wiedehopf.jpg" },
+                { word: "Krokodil", image: "krokodil.jpg" },
+                { word: "Qualle", image: "qualle.jpg" },
+                { word: "Schnecke", image: "schnecke.jpg" },
+                { word: "Treppenhaus", image: "treppenhaus.jpg" }
+            ],
+            3: [
+                { word: "Flugzeug", image: "flugzeug.jpg" },
+                { word: "Flugbegleiter", image: "flugbegleiter.jpg" },
+                { word: "Kanarienvogel", image: "kanarienvogel.jpg" },
+                { word: "Schokolade", image: "schokolade.jpg" },
+                { word: "Zipfelmütze", image: "zipfelmutze.jpg" },
+                { word: "Spiegelei", image: "spiegelei.jpg" },
+                { word: "Spiegelbild", image: "spiegelbild.jpg" },
+                { word: "Regentropfen", image: "regentropfen.jpg" },
+                { word: "Buchenblatt", image: "buchenblatt.jpg" },
+                { word: "Eichenblatt", image: "eichenblatt.jpg" },
+                { word: "Birkenblatt", image: "birkenblatt.jpg" },
+                { word: "Ahornblatt", image: "ahornblatt.jpg" },
+                { word: "Eisenbahn", image: "eisenbahn.jpg" },
+                { word: "Barriere", image: "barriere.jpg" },
+                { word: "Springbrunnen", image: "springbrunnen.jpg" },
+                { word: "Kirchturm", image: "kirchturm.jpg" },
+                { word: "Regenbogen", image: "regenbogen.jpg" }
+            ],
+            6: [
+                { word: "Ein Hund spielt.", image: "hundspielt.jpg" },
+                { word: "Ein Hund schläft.", image: "hundschläft.jpg" },
+                { word: "Ein Hund frisst.", image: "hundfrisst.jpg" },
+                { word: "Der Hund wedelt.", image: "hundwedelt.jpg" },
+                { word: "Der Hund knurrt.", image: "hundknurrt.jpg" },
+                { word: "Der Hund springt.", image: "hundspringt.jpg" },
+                { word: "Der Hund schnuppert.", image: "hundschnuppert.jpg" },
+                { word: "Der Hund liegt auf dem Rücken.", image: "hundrücken.jpg" },
+                { word: "Der Hund rennt.", image: "hundrennt.jpg" },
+                { word: "Idefix hat einen Knochen.", image: "idefixknochen.jpg" },
+                { word: "Ein Hund sitzt.", image: "hundsitzt.jpg" },
+                { word: "Idefix hat ein Papier.", image: "idefixschild.jpg" },
+                { word: "Idefix hat einen Zweig.", image: "idefixzweig.jpg" },
+                { word: "Idefix hat einen Lorbeerkranz.", image: "idefixlorbeer.jpg" },
+                { word: "Der Hund bellt.", image: "hundbellt.jpg" },
+                { word: "Vögel sitzen im Baum.", image: "baumvogel.jpg" },
+                { word: "Schnee liegt auf dem Baum.", image: "baumschnee.jpg" },
+                { word: "Der Baum hat keine Blätter.", image: "baumohneblatt.jpg" },
+                { word: "Der Baum blüht.", image: "baumblüht.jpg" }
+            ]
+        };
+
+        // Spielvariablen
+        let currentLevel = 1;
+        let pointsPerCorrect = 1;
+        let points = 0;
+        let currentWord = null;
+        let currentChoices = [];
+        let timerEnabled = false;
+        let timeLeft = 300;
+        let timerInterval = null;
+        let roundActive = true;
+
+        // Sounds
+        const soundCorrect = new Audio('sounds/richtig.wav');
+        const soundWrong = new Audio('sounds/falsch.wav');
+        const soundApplause = new Audio('sounds/applaus.wav');
+
+        // LocalStorage für Highscores
+        function loadHighscores(withTimer) {
+            const key = withTimer ? 'highscores_timer' : 'highscores_notimer';
+            const stored = localStorage.getItem(key);
+            return stored ? JSON.parse(stored) : [];
+        }
+
+        function saveHighscoreToStorage(name, score, withTimer) {
+            const key = withTimer ? 'highscores_timer' : 'highscores_notimer';
+            let scores = loadHighscores(withTimer);
+            scores.push({ name, score });
+            scores.sort((a, b) => b.score - a.score);
+            scores = scores.slice(0, 10);
+            localStorage.setItem(key, JSON.stringify(scores));
+        }
+
+        function displayHighscores() {
+            const noTimer = loadHighscores(false);
+            const withTimer = loadHighscores(true);
+
+            document.getElementById('highscoreNoTimer').innerHTML = 
+                noTimer.length ? noTimer.map((s, i) => `${i+1}. ${s.name}: ${s.score}`).join('<br>') 
+                : 'Noch keine Einträge';
+
+            document.getElementById('highscoreWithTimer').innerHTML = 
+                withTimer.length ? withTimer.map((s, i) => `${i+1}. ${s.name}: ${s.score}`).join('<br>') 
+                : 'Noch keine Einträge';
+        }
+
+        // Spiel starten
+        function startGame(level, pointsValue) {
+            currentLevel = level;
+            pointsPerCorrect = pointsValue;
+            points = 0;
+            timerEnabled = document.getElementById('timerCheckbox').checked;
+            timeLeft = 300;
+            roundActive = true;
+
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+
+            updatePoints();
+            updateStars();
+
+            if (timerEnabled) {
+                startTimer();
+            } else {
+                document.getElementById('timer').textContent = 'Kein Zeitlimit';
+            }
+
+            newRound();
+        }
+
+        // Timer
+        function startTimer() {
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            const timerEl = document.getElementById('timer');
+            timerEl.textContent = `Zeit: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            if (timeLeft <= 60) {
+                timerEl.classList.add('warning');
+            } else {
+                timerEl.classList.remove('warning');
+            }
+        }
+
+        // Neue Runde
+        function newRound() {
+            roundActive = true;
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('feedback').className = 'feedback';
+
+            const words = LEVELS[currentLevel];
+            currentWord = words[Math.floor(Math.random() * words.length)];
+
+            // 3 falsche Bilder auswählen
+            const wrongWords = words.filter(w => w.image !== currentWord.image);
+            const shuffled = wrongWords.sort(() => Math.random() - 0.5).slice(0, 3);
+            
+            // Richtiges Bild hinzufügen und mischen
+            currentChoices = [...shuffled, currentWord].sort(() => Math.random() - 0.5);
+
+            // Wort anzeigen
+            document.getElementById('wordDisplay').textContent = currentWord.word;
+
+            // Bilder anzeigen
+            const grid = document.getElementById('imagesGrid');
+            grid.innerHTML = '';
+            
+            currentChoices.forEach(choice => {
+                const box = document.createElement('div');
+                box.className = 'image-box';
+                box.onclick = () => checkAnswer(choice);
+                
+                const img = document.createElement('img');
+                img.src = `bilder/${choice.image}`;
+                img.alt = choice.word;
+                img.onerror = () => {
+                    img.style.display = 'none';
+                    box.innerHTML += `<div style="padding:20px;color:#999;">${choice.word}<br>(Bild fehlt)</div>`;
+                };
+                
+                box.appendChild(img);
+                grid.appendChild(box);
+            });
+        }
+
+        // Antwort prüfen
+        function checkAnswer(choice) {
+            if (!roundActive) return;
+
+            const feedbackEl = document.getElementById('feedback');
+            
+            if (choice.image === currentWord.image) {
+                roundActive = false;
+                
+                // Sound abspielen
+                soundCorrect.play().catch(() => {});
+
+                // Prüfe ob neuer Stern erreicht
+                const starsBefore = Math.floor(points / 10);
+                points += pointsPerCorrect;
+                const starsAfter = Math.floor(points / 10);
+                
+                if (starsAfter > starsBefore) {
+                    soundApplause.play().catch(() => {});
+                }
+
+                updatePoints();
+                updateStars();
+
+                feedbackEl.textContent = '✓ Richtig! Super gemacht!';
+                feedbackEl.className = 'feedback correct';
+
+                setTimeout(() => newRound(), 1500);
+            } else {
+                soundWrong.play().catch(() => {});
+                
+                points = Math.max(0, points - 1);
+                updatePoints();
+                updateStars();
+
+                feedbackEl.textContent = '✗ Falsch, versuche es nochmal!';
+                feedbackEl.className = 'feedback wrong';
+            }
+        }
+
+        // Punkte aktualisieren
+        function updatePoints() {
+            document.getElementById('points').textContent = points;
+        }
+
+        // Sterne aktualisieren
+        function updateStars() {
+            const starCount = Math.floor(points / 10);
+            const starsEl = document.getElementById('stars');
+            starsEl.innerHTML = '';
+
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('img');
+                star.src = 'bilder/stern.png';
+                star.className = 'star';
+                star.alt = '⭐';
+                star.onerror = () => {
+                    star.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y="80" font-size="80">⭐</text></svg>';
+                };
+                starsEl.appendChild(star);
+            }
+        }
+
+        // Spiel beenden
+        function endGame() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+
+            if (points > 0) {
+                document.getElementById('finalScore').textContent = points;
+                document.getElementById('nameModal').classList.add('show');
+            } else {
+                backToStart();
+            }
+        }
+
+        // Highscore speichern
+        function saveHighscore() {
+            const name = document.getElementById('nameInput').value.trim();
+            if (name) {
+                saveHighscoreToStorage(name, points, timerEnabled);
+                displayHighscores();
+            }
+            document.getElementById('nameModal').classList.remove('show');
+            document.getElementById('nameInput').value = '';
+            backToStart();
+        }
+
+        // Highscore überspringen
+        function skipHighscore() {
+            document.getElementById('nameModal').classList.remove('show');
+            document.getElementById('nameInput').value = '';
+            backToStart();
+        }
+
+        // Zurück zum Start
+        function backToStart() {
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+            displayHighscores();
+        }
+
+        // Initialisierung
+        document.addEventListener('DOMContentLoaded', function() {
+            // Level-Buttons
+            document.getElementById('btn-level1').addEventListener('click', () => startGame(1, 1));
+            document.getElementById('btn-level2').addEventListener('click', () => startGame(2, 2));
+            document.getElementById('btn-level3').addEventListener('click', () => startGame(3, 3));
+            document.getElementById('btn-level6').addEventListener('click', () => startGame(6, 3));
+            
+            // End-Button
+            document.getElementById('endButton').addEventListener('click', endGame);
+            
+            // Modal-Buttons
+            document.getElementById('saveButton').addEventListener('click', saveHighscore);
+            document.getElementById('skipButton').addEventListener('click', skipHighscore);
+            
+            // Highscores anzeigen
+            displayHighscores();
+        });
+    </script>
+</body>
+</html>
